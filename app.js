@@ -14,11 +14,13 @@
     return detailsP;
   }
   function ext() { return { tags: (X.tagOptions || []).map(function (o) { return o[0]; }), match: X.match }; }
+  // Links from before December 2026 carry a row number that means another place after each data update
+  function oldLink(id) { return id < 1e6; }
   var DS = {
     remote: !LIX,
     meta: function () { return LIX ? Promise.resolve(E.metaOf(LIX)) : fetch(CFG.api.replace(/\/$/, '') + '/api/meta').then(function (r) { if (!r.ok) throw new Error('meta'); return r.json(); }); },
     search: function (q) { return LIX ? Promise.resolve(E.search(LIX, q, { ext: ext() })) : G.call('/api/search', { method: 'POST', body: q }); },
-    place: function (id, q) { return LIX ? loadDetails().then(function () { return E.place(LIX, id, q); }) : G.call('/api/place', { method: 'POST', body: { id: id, q: q } }); },
+    place: function (id, q) { if (oldLink(id)) return Promise.reject(Object.assign(new Error('old link'), { data: { error: 'old' } })); return LIX ? loadDetails().then(function () { return E.place(LIX, id, q); }) : G.call('/api/place', { method: 'POST', body: { id: id, q: q } }); },
     peek: function (ids, w) { return LIX ? Promise.resolve({ rows: E.peek(LIX, ids, w) }) : G.call('/api/peek', { method: 'POST', body: { ids: ids, w: w } }); },
     plat: function (q) { return LIX ? loadDetails().then(function () { return E.plat(LIX, q); }) : G.call('/api/plat', { method: 'POST', body: q }); }
   };
@@ -76,14 +78,15 @@
       rg_from: '从 {p} 算', rg_lo: '下限', rg_hi: '上限', rg_sum: '范围：{x}', rg_note: '某一项设了范围后，缺这一项数据的店不显示（比如价格未知的店）。',
       reset: '清除搜索和筛选', foot: '数据来自县卫生局执照与检查记录、OpenStreetMap、Google 地图、DoorDash、Uber Eats、Grubhub、EatStreet、Toast 和 r/madisonwi，更新于 {d}。分数是和麦迪逊其他店比的相对分，50 大约是中位数。',
       open_until: '营业中，{t} 关门', open_24: '24 小时营业', opens_at: '{d}{t} 开门', today: '今天 ', tomorrow: '明天 ',
-      closed_today: '今天休息', perm_closed: '可能已永久关闭', temp_closed: '暂停营业', maybe_closed: '可能已关门或换店',
+      perm_closed: '可能已永久关闭', temp_closed: '暂停营业', maybe_closed: '可能已关门或换店',
       taste: '口味', pop: '人气', value: '性价比', hyg: '卫生', conv: '方便', not_rated: '暂无评分',
       dishes: '推荐菜', dishes_note: '外卖平台店铺页推荐的菜；标「热销」的也在点单最多的列表里。百分比是点过的人的好评率', best: '热销', hero_dish: '热销菜', hero_feat: '推荐菜', liked: '{p}% 好评（{n} 人）', liked_s: '{p}% 好评',
       ratings: '各平台评分', hours: '营业时间',
       full: '完整分析', reviews: '顾客评价', reddit: 'Reddit 上的讨论', insp: '卫生检查', about: '数据来源和评分标准',
       call: '打电话', site: '官网', map_link: 'Google 地图', paused: '暂停', order_on: '在 {p} 下单',
       days: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'], no_hours: '没有营业时间数据，出门前先看 Google 地图。',
-      dd_hours: 'DoorDash 今天的菜单时间：', reinsp: '需复检', ok_insp: '通过', insp_none: '没有找到这家店的卫生检查记录。',
+      hours_app: '时间来自外卖平台，是接单时间；店里可能开得更晚，或者那天只是不接外卖单。', day_unk: '不确定', closed_now: '现在关门',
+      reinsp: '需复检', ok_insp: '通过', insp_none: '没有找到这家店的卫生检查记录。',
       insp_link: '去县卫生局网站看完整报告', reddit_n: '{s} 赞', n_ratings: '{n} 条',
       src_osm: 'OpenStreetMap', src_phmdc: '县卫生局营业执照', src_uw: '威大餐饮', lic: '执照名称：', built: '数据更新于 {d}',
       host: '实际出餐：', age_r: '21 岁以上才能进', age_y: '晚上可能查 ID',
@@ -104,8 +107,10 @@
       col_place: '店', col_score: '综合', none: '—', listed: '已下架', loading: '加载中…',
       err_quota: '今天能查看的数量用完了。为防止数据被批量复制，每个访客每天有上限，明天会恢复。',
       err_slow: '操作太快了，等几秒再试。', err_blocked: '这个浏览器的访问已被停止。如果你只是正常使用，请联系网站作者。',
-      err_other: '数据暂时取不到，稍后再试。', err_gone: '没有这家店。',
-      served: '为防止数据被批量复制，页面不会把全部数据一次发给浏览器，而是按需向服务器要：列表一次一页，店的详情点开才取，每个访客每天能看的数量有上限。每次请求会匿名记录（看了哪家店、用了哪些筛选和搜索词），用来改进页面和发现批量抓取。不记录姓名，IP 只存不可逆的哈希，不用 cookie；算距离用的位置会四舍五入到约 100 米，且不记录。'
+      err_other: '数据暂时取不到，稍后再试。', err_gone: '没有这家店。', err_old: '这个链接来自旧版地图，已经对不上是哪家店了。请按店名搜索。',
+      gps_off: '没拿到你的位置，距离从 {p} 算', gps_far: '你不在麦迪逊一带，距离从 {p} 算', gps_wait: '正在获取你的位置…',
+      title: '麦迪逊吃饭地图', al_sort: '排序', al_kind: '类型', al_tag: '场合', al_plat: '外卖平台', al_rated: '评分', close: '关闭',
+      served: '为防止数据被批量复制，页面不会把全部数据一次发给浏览器，而是按需向服务器要：列表一次一页，店的详情点开才取，每个访客每天能看的数量有上限。每次请求会匿名记录（看了哪家店、用了哪些筛选和搜索词），用来改进页面和发现批量抓取。浏览器型号和所在国家也会记下，连同请求记录最多保留 180 天。不记录姓名，IP 只存不可逆的哈希；只看地图不用 cookie，登录账号会用一个登录 cookie。算距离用的位置在发出前就四舍五入到约 100 米，且不记录。'
     },
     en: {
       tab_grid: 'All places', tab_grid_s: 'All', tab_map: 'Map', tab_map_s: 'Map', tab_plat: 'Delivery apps', tab_plat_s: 'Delivery',
@@ -114,7 +119,7 @@
       pick_title: 'Cuisines: pick any', pick_clear: 'Clear', pick_done: 'Done', cuis_n: '{a} +{m}',
       open_short: 'open till {t}', open_short24: 'open 24h',
       all_kinds: 'All types', all_cuis: 'All cuisines', any_plat: 'Any delivery app', no_plat: 'Not on any app', on: 'Order on {p}',
-      any_tag: 'Any occasion', all_rated: 'Rated or not', rated: 'Rated only', confident: 'Well-rated only',
+      any_tag: 'Any occasion', all_rated: 'Rated or not', rated: 'Rated only', confident: 'Many ratings only',
       wt_btn: 'Weights', wt_custom: 'My weights', wt_title: 'How the overall score is made', wt_reset: 'Back to default',
       wt_note: 'Overall scores, sorting and map colours follow your mix; a place missing a part is scored on the rest in the same proportions.',
       wt_p_default: 'Default', wt_p_taste: 'Taste only', wt_p_value: 'Value first', wt_p_hyg: 'Clean first', wt_p_pop: 'Popular first', wt_p_conv: 'Easy delivery',
@@ -131,14 +136,15 @@
       rg_from: 'measured from {p}', rg_lo: 'low end', rg_hi: 'high end', rg_sum: 'Range: {x}', rg_note: 'Once a range is set, places with no data for it are left out (unknown price, for one).',
       reset: 'Clear search and filters', foot: 'Data from county food licences and inspections, OpenStreetMap, Google Maps, DoorDash, Uber Eats, Grubhub, EatStreet, Toast and r/madisonwi, updated {d}. Scores are relative to other Madison places; 50 is about the median.',
       open_until: 'Open until {t}', open_24: 'Open 24 hours', opens_at: 'Opens {d}{t}', today: '', tomorrow: 'tomorrow ',
-      closed_today: 'Closed today', perm_closed: 'May be permanently closed', temp_closed: 'Temporarily closed', maybe_closed: 'May have closed or changed',
+      perm_closed: 'May be permanently closed', temp_closed: 'Temporarily closed', maybe_closed: 'May have closed or changed',
       taste: 'Taste', pop: 'Popularity', value: 'Value', hyg: 'Hygiene', conv: 'Convenience', not_rated: 'No ratings yet',
       dishes: 'Featured dishes', dishes_note: 'Dishes the delivery apps feature; "best seller" ones are also on the most-ordered list. The percentage is how many buyers liked it', best: 'best seller', hero_dish: 'Best seller', hero_feat: 'Featured',
       liked: '{p}% liked ({n})', liked_s: '{p}% liked', ratings: 'Ratings by source',
       hours: 'Hours', full: 'Full analysis', reviews: 'Customer reviews', reddit: 'On r/madisonwi', insp: 'Health inspections',
       about: 'Sources and scoring', call: 'Call', site: 'Website', map_link: 'Google Maps', paused: 'paused', order_on: 'Order on {p}',
       days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], no_hours: 'No hours on file; check Google Maps before you go.',
-      dd_hours: 'DoorDash menu today: ', reinsp: 'Re-inspection required', ok_insp: 'Passed', insp_none: 'No inspection record found for this place.',
+      hours_app: 'These are delivery-app ordering hours. The place itself may be open longer, or open on a day with no delivery.', day_unk: 'not sure', closed_now: 'Closed now',
+      reinsp: 'Re-inspection required', ok_insp: 'Passed', insp_none: 'No inspection record found for this place.',
       insp_link: 'Full reports on the county site', reddit_n: '{s} upvotes', n_ratings: '{n}',
       src_osm: 'OpenStreetMap', src_phmdc: 'county food licence', src_uw: 'UW dining', lic: 'Licence name: ', built: 'Data from {d}',
       host: 'Cooked by: ', age_r: '21+ only', age_y: 'May check ID at night',
@@ -159,8 +165,10 @@
       col_place: 'Place', col_score: 'Score', none: '—', listed: 'delisted', loading: 'Loading…',
       err_quota: "You have reached today's limit. To stop bulk copying, each visitor can look at a limited number per day; it resets tomorrow.",
       err_slow: 'Too many requests at once. Wait a few seconds and try again.', err_blocked: 'Access from this browser has been stopped. If that is a mistake, contact the site author.',
-      err_other: 'The data could not be loaded. Try again shortly.', err_gone: 'No such place.',
-      served: 'To stop bulk copying, this page never sends the whole dataset to the browser. It asks the server for what you look at: one page of the list at a time and a place only when you open it, with a daily limit per visitor. Each request is logged anonymously (which place, which filters and search words) to improve the page and spot scraping. No names are stored, IP addresses only as a one-way hash, and no cookies are set; the location used for distances is rounded to about 100 m and never logged.'
+      err_other: 'The data could not be loaded. Try again shortly.', err_gone: 'No such place.', err_old: 'This link is from an older version of the map and no longer says which place it meant. Search for the place by name.',
+      gps_off: 'Your location is not available; distances are from {p}', gps_far: 'You are outside the Madison area; distances are from {p}', gps_wait: 'Getting your location…',
+      title: '', al_sort: 'Sort', al_kind: 'Type', al_tag: 'Occasion', al_plat: 'Delivery app', al_rated: 'Ratings', close: 'Close',
+      served: 'To stop bulk copying, this page never sends the whole dataset to the browser. It asks the server for what you look at: one page of the list at a time and a place only when you open it, with a daily limit per visitor. Each request is logged anonymously (which place, which filters and search words) to improve the page and spot scraping. The browser type and country are kept with it, all for up to 180 days. No names are stored, and IP addresses only as a one-way hash. Browsing sets no cookies; signing in sets one to keep you signed in. The location used for distances is rounded to about 100 m before it is sent and never logged.'
     }
   };
   function t(k, vars) {
@@ -200,7 +208,7 @@
   // Message for a refused request (daily quota, too fast, blocked)
   function apiErrText(e) {
     var k = e && e.data && e.data.error;
-    return t(k === 'quota' ? 'err_quota' : k === 'slow' ? 'err_slow' : k === 'blocked' ? 'err_blocked' : e && e.status === 404 ? 'err_gone' : 'err_other');
+    return t(k === 'old' ? 'err_old' : k === 'quota' ? 'err_quota' : k === 'slow' ? 'err_slow' : k === 'blocked' ? 'err_blocked' : e && e.status === 404 ? 'err_gone' : 'err_other');
   }
 
   // ---------- time ----------
@@ -220,8 +228,9 @@
     var d = NOW.d, m = NOW.m, today = w[d] || [], yest = w[(d + 6) % 7] || [], i;
     for (i = 0; i < today.length; i++) if (m >= today[i][0] && m < today[i][1]) return { open: true, until: today[i][1], all: today[i][0] === 0 && today[i][1] >= 1440 };
     for (i = 0; i < yest.length; i++) if (yest[i][1] > 1440 && m + 1440 < yest[i][1]) return { open: true, until: yest[i][1] - 1440 };
+    if (w[d] === null) return null;  // a day without reliable hours
     for (i = 0; i < today.length; i++) if (today[i][0] > m) return { open: false, next: today[i][0], day: 0 };
-    for (var k = 1; k <= 7; k++) { var dd = w[(d + k) % 7] || []; if (dd.length) return { open: false, next: dd[0][0], day: k }; }
+    for (var k = 1; k <= 7; k++) { var dd = w[(d + k) % 7]; if (!dd) break; if (dd.length) return { open: false, next: dd[0][0], day: k }; }
     return { open: false };
   }
   function statusText(p) {
@@ -232,7 +241,7 @@
     var s = p.h ? openState(p) : p.st;
     if (!s) return '';
     if (s.open) return s.all ? t('open_24') : t('open_until', { t: hm(s.until) });
-    if (s.next == null) return t('closed_today');
+    if (s.next == null) return t('closed_now');
     var day = s.day === 0 ? t('today') : s.day === 1 ? t('tomorrow') : (t('days')[(NOW.d + s.day) % 7] + ' ');
     return t('opens_at', { d: day, t: hm(s.next) });
   }
@@ -244,6 +253,29 @@
     if (f === 'home' && LOCAL.home) return [LOCAL.home.lat, LOCAL.home.lon];
     if (f === 'gps' && gps) return gps;
     return FROM[f] || FROM.campus;
+  }
+  // "My location": asks the browser; without an answer the origin goes back to the default one and the count line says so
+  var gpsNote = '';
+  function locate(done) {
+    function fail(why) {
+      $('f-from').value = LOCAL.home ? 'home' : 'campus';
+      gpsNote = why;
+      done();
+    }
+    if (!navigator.geolocation) { fail('gps_off'); return; }
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      // About 100 m is enough for walking times; the exact point never leaves the browser
+      var la = Math.round(pos.coords.latitude * 1000) / 1000, lo = Math.round(pos.coords.longitude * 1000) / 1000;
+      if (la < 42.7 || la > 43.4 || lo < -90 || lo > -88.9) { fail('gps_far'); return; }  // the area the API accepts
+      gps = [la, lo];
+      gpsNote = '';
+      $('f-from').value = 'gps';
+      done();
+    }, function () { fail('gps_off'); }, { timeout: 10000, maximumAge: 300000 });
+  }
+  function countText() {
+    var o = $('f-from').selectedOptions[0];
+    return t('count', { n: total.toLocaleString() }) + (gpsNote ? ' · ' + t(gpsNote, { p: o ? o.textContent : '' }) : '');
   }
   function distLabel(k) {
     if (k == null) return '';
@@ -577,7 +609,7 @@
       if (sel === cur.p.i) renderDrawer(cur.p, cur.d);
     }
     clearTimeout(wtT);
-    wtT = setTimeout(function () { apply(); if (PS) loadPlat(); if ($('rnd').open) roll(); }, DS.remote ? 350 : 120);
+    wtT = setTimeout(function () { names = {}; apply(); if (PS) loadPlat(); if ($('rnd').open) roll(); }, DS.remote ? 350 : 120);
   }
   $('wt').addEventListener('input', function (e) {
     var j = e.target.getAttribute('data-j');
@@ -633,7 +665,15 @@
   }
   // ---------- list (one page at a time from the data source) ----------
   var view = [], total = 0, marks = [], markById = {}, names = {}, sel = null, cur = null, seq = 0;
-  function seed(r) { names[r.i] = { n: r.n, o: r.o }; }
+  function seed(r) { names[r.i] = { n: r.n, o: r.o }; ownFav(r); }
+  // A saved id that now leads to this place (its record was merged or got a new source) becomes the place's own id
+  function ownFav(p) {
+    if (!p.os || !p.sk || !p.os.some(isFav)) return;
+    FAV = FAV.filter(function (k) { return p.os.indexOf(k) < 0 && k !== p.sk; }).concat(p.sk);
+    LS.set('saved', JSON.stringify(FAV));
+    favUI();
+    if (sync) sync.changed();
+  }
   function queryParams(offset) {
     return {
       text: $('q').value.trim(), kind: $('f-kind').value, cuis: cuisPick.get(), plat: $('f-plat').value, tag: $('f-tag').value,
@@ -714,12 +754,12 @@
     apply();
   }
   function renderList() {
-    $('count').textContent = t('count', { n: total.toLocaleString() });
+    $('count').textContent = countText();
     var html = view.map(function (p) {
       var st = p.st, open = st && st.open && !p.cl;
       var op = open ? (st.all ? t('open_short24') : t('open_short', { t: hm(st.until) })) : '';
       return '<li class="item' + (sel === p.i ? ' sel' : '') + '" data-i="' + p.i + '">' + thumbHtml(p) +
-        '<div class="body"><div class="nm">' + esc(p.n) + (p.z ? '<span class="zh">' + esc(p.z) + '</span>' : '') + '</div>' +
+        '<div class="body"><div class="nm"><a class="go" href="#p=' + p.i + '">' + esc(p.n) + '</a>' + (p.z ? '<span class="zh">' + esc(p.z) + '</span>' : '') + '</div>' +
         hlHtml(p, X.badge ? X.badge(full(p), lang) : '') + '<div class="meta">' + metaHtml(p, op) + '</div>' +
         (p.cl ? '<div class="flag">' + esc(statusText(p)) + '</div>' : '') +
         '</div>' + scoreHtml(p.o) + favBtn(p) + '</li>';
@@ -736,7 +776,7 @@
   // Full-width cards from the same results; a card is a link, so the browser's back button returns here
   var animFrom = 1e9;  // cards from this index fade in (new results, or the page "more" just added)
   function renderGrid() {
-    $('gcount').textContent = t('count', { n: total.toLocaleString() });
+    $('gcount').textContent = countText();
     $('grid').innerHTML = view.length ? view.map(function (p, k) {
       var st = p.st, open = st && st.open && !p.cl;
       var op = open ? (st.all ? t('open_short24') : t('open_short', { t: hm(st.until) })) : '';
@@ -830,7 +870,11 @@
     var mk = markById[i];
     if (mk && !fromMap) map.setView([mk[1], mk[2]], Math.max(map.getZoom(), 15), { animate: false });
     var dr = $('drawer'), wasOpen = !dr.hidden;
-    if (!restoring) try { history[replace || (wasOpen && history.state && history.state.sel != null) ? 'replaceState' : 'pushState'](navState(i), '', '#p=' + i); } catch (e) { /* file url */ }
+    if (!restoring) try {
+      var swap = replace || (wasOpen && history.state && history.state.sel != null), st = navState(i);
+      st.own = swap ? !replace && !!history.state.own : true;  // own: this step was added by opening the panel, so closing goes back
+      history[swap ? 'replaceState' : 'pushState'](st, '', '#p=' + i);
+    } catch (e) { /* file url */ }
     dr.hidden = false;
     document.body.classList.add('drawer-open');
     dr.innerHTML = '<div class="dbody"><h2>' + esc(names[i] ? names[i].n : '') + '</h2><p class="src">' + t('loading') + '</p></div>';
@@ -838,17 +882,18 @@
       if (sel !== i) return;
       if (!r) throw Object.assign(new Error('gone'), { status: 404 });
       cur = r;
+      ownFav(r.p);
       if (!mk && r.p.la != null && !fromMap) map.setView([r.p.la, r.p.lo], Math.max(map.getZoom(), 15), { animate: false });
       renderDrawer(r.p, r.d);
     }).catch(function (e) {
       if (sel !== i) return;
-      dr.innerHTML = '<div class="close-wrap"><button class="close" id="dclose" aria-label="Close">×</button></div><div class="dbody"><p>' + esc(apiErrText(e)) + '</p></div>';
+      dr.innerHTML = '<div class="close-wrap"><button class="close" id="dclose" aria-label="' + t('close') + '">×</button></div><div class="dbody"><p>' + esc(apiErrText(e)) + '</p></div>';
       $('dclose').onclick = dismissDrawer;
     });
   }
   // Closing by hand undoes the step that opened it
   function dismissDrawer() {
-    if (history.state && history.state.sel != null && !$('drawer').hidden) history.back();
+    if (history.state && history.state.sel != null && history.state.own && !$('drawer').hidden) history.back();
     else closeDrawer();
   }
   function closeDrawer() {
@@ -866,7 +911,7 @@
     return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : s;
   }
   function gmapsUrl(p, d) {
-    if (d.gp) return 'https://www.google.com/maps/place/?q=place_id:' + d.gp;
+    if (d.gp) return 'https://www.google.com/maps/place/?q=place_id:' + encodeURIComponent(d.gp);
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.n + ' ' + (p.a || '') + ' ' + (p.t || 'Madison') + ' WI');
   }
   // [main, second] name of a dish: the Chinese page leads with the Chinese name and keeps the English under it;
@@ -964,10 +1009,10 @@
     }
     if (p.h) {
       h.push(fold(t('hours'), '<table class="hours">' + p.h.map(function (iv, j) {
-        return '<tr' + (j === NOW.d ? ' class="today"' : '') + '><td>' + t('days')[j] + '</td><td>' + (iv.length ? iv.map(function (x) { return hm(x[0]) + '–' + (x[1] >= 1440 && x[0] === 0 ? '24:00' : hm(x[1])); }).join(', ') : '—') + '</td></tr>';
-      }).join('') + '</table>' + (d.ddh ? '<p class="src">' + t('dd_hours') + esc(d.ddh) + '</p>' : ''), st));
+        return '<tr' + (j === NOW.d ? ' class="today"' : '') + '><td>' + t('days')[j] + '</td><td>' + (!iv ? t('day_unk') : iv.length ? iv.map(function (x) { return hm(x[0]) + '–' + (x[1] >= 1440 && x[0] === 0 ? '24:00' : hm(x[1])); }).join(', ') : '—') + '</td></tr>';
+      }).join('') + '</table>' + (p.hs === 'app' ? '<p class="src">' + t('hours_app') + '</p>' : ''), st));
     } else {
-      h.push(fold(t('hours'), '<p class="src">' + (d.ddh ? t('dd_hours') + esc(d.ddh) + '<br>' : '') + (d.ho ? esc(d.ho) + '<br>' : '') + t('no_hours') + '</p>'));
+      h.push(fold(t('hours'), '<p class="src">' + (d.ho ? esc(d.ho) + '<br>' : '') + t('no_hours') + '</p>'));
     }
     if (an.length > nk) h.push(fold(t('full'), '<ul>' + an.slice(nk).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'));
     if ((d.rv || []).length) {
@@ -995,7 +1040,7 @@
   }
   function renderDrawer(p, d) {
     var o = detailParts(p, d), dr = $('drawer');
-    dr.innerHTML = '<div class="close-wrap"><button class="close" id="dclose" aria-label="Close">×</button></div>' + o.hero +
+    dr.innerHTML = '<div class="close-wrap"><button class="close" id="dclose" aria-label="' + t('close') + '">×</button></div>' + o.hero +
       '<div class="dbody">' + o.head(true) + o.verdict + o.tags + o.actions + o.host + o.dishes + o.metrics + o.ext + o.folds + '</div>';
     dr.scrollTop = 0;
     markLoaded(dr);
@@ -1003,7 +1048,7 @@
   }
 
   // ---------- full-width page (grid view): the place on the left, a small map and the ways to order on the right ----------
-  var gmap = null, gmark = null, pageId = null, pageNav = false, TITLE = document.title;
+  var gmap = null, gmark = null, pageId = null, pageNav = false, TITLE0 = document.title, TITLE = TITLE0;
   function pageBar() {
     return '<div class="gp-bar"><div class="gp-bar-in"><button class="back" id="gback" type="button">' + ICON.back + '<span>' + esc(t('back')) + '</span></button></div></div>';
   }
@@ -1041,6 +1086,7 @@
       if (pageId !== i) return;
       if (!r) throw Object.assign(new Error('gone'), { status: 404 });
       cur = r;
+      ownFav(r.p);
       renderPage(r.p, r.d);
       document.title = r.p.n + ' · ' + TITLE;
     }).catch(function (e) {
@@ -1117,7 +1163,7 @@
         return '<div class="pcell"><a href="' + esc(l[0]) + '" target="_blank" rel="noopener" title="' + esc(t('order_on', { p: PLAT[c] })) + '">' + label + '</a>' +
           (l[3] != null ? '<small>' + (lang === 'zh' ? fmtN(l[3]) + ' 条评分' : fmtN(l[3]) + ' ratings') + '</small>' : '') + cheap + '</div>';
       }).join('');
-      return '<div class="prow" data-i="' + p.i + '">' + thumbHtml(p) + '<div class="pname"><b>' + esc(p.n) + (p.z ? ' ' + esc(p.z) : '') + '</b><span>' +
+      return '<div class="prow" data-i="' + p.i + '">' + thumbHtml(p) + '<div class="pname"><b><a class="go" href="#p=' + p.i + '">' + esc(p.n) + (p.z ? ' ' + esc(p.z) : '') + '</a></b><span>' +
         esc([(p.c || []).slice(0, 2).map(cuisLabel).join(' / '), p.pr ? '$'.repeat(p.pr) : ''].filter(Boolean).join(' · ')) + '</span></div>' +
         scoreHtml(p.o) + '<div class="pcells">' + cells + '</div></div>';
     }).join('');
@@ -1138,6 +1184,9 @@
       var k = 'tab_' + el.getAttribute('data-tab');
       el.innerHTML = '<span class="tl">' + esc(t(k)) + '</span><span class="ts">' + esc(t(k + '_s')) + '</span>';
     });
+    document.querySelectorAll('[data-i18n-al]').forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-al'))); });
+    TITLE = t('title') || TITLE0;
+    document.title = (pageId != null && cur && cur.p.i === pageId ? cur.p.n + ' · ' : '') + TITLE;
     $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
     $('theme').setAttribute('aria-label', t('theme'));
     $('theme').title = t('theme');
@@ -1179,13 +1228,17 @@
     if (sync) sync.changed();
     syncRange();
     fitRing = true;
-    if ($('f-from').value === 'gps' && !gps && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(function (pos) { gps = [pos.coords.latitude, pos.coords.longitude]; apply(); }, function () { apply(); });
+    gpsNote = '';
+    if ($('f-from').value === 'gps' && !gps) {
+      $('count').textContent = $('gcount').textContent = t('gps_wait');
+      locate(function () { syncRange(); apply(); });
       return;
     }
     apply();
   });
-  $('list').addEventListener('click', function (e) { if (e.target.closest('.save')) return; var li = e.target.closest('.item'); if (li) openPlace(+li.getAttribute('data-i'), false); });
+  // Place names are links so the keyboard reaches them; a plain click or Enter opens the place here, Ctrl-click in a new tab
+  function newTab(e) { return e.target.closest('a.go') && (e.ctrlKey || e.metaKey || e.shiftKey); }
+  $('list').addEventListener('click', function (e) { if (e.target.closest('.save') || newTab(e)) return; if (e.target.closest('a.go')) e.preventDefault(); var li = e.target.closest('.item'); if (li) openPlace(+li.getAttribute('data-i'), false); });
   $('gmore').onclick = function () { loadMore(this); };
   document.addEventListener('click', function (e) { if (e.target.closest('[data-reset]')) resetFilters(); });
   // Views: the card grid, the map with its list, the delivery apps; one filter bar moves to whichever list is showing
@@ -1254,8 +1307,9 @@
   window.addEventListener('hashchange', function () {
     var m = /#p=(\d+)/.exec(location.hash);
     if (curView === 'map') { if (m) { if (+m[1] !== sel) openPlace(+m[1], false, true); } else if (sel != null) closeDrawer(); return; }
+    if (!m) { closePage(); return; }  // Back: popstate has already shown the tab it left
     if (curView !== 'grid') showView('grid');
-    if (m) openPage(+m[1], true); else closePage();
+    openPage(+m[1], true);
   });
   $('plat-cards').addEventListener('click', function (e) {
     var b = e.target.closest('.pcard');
@@ -1267,7 +1321,8 @@
   $('pq').addEventListener('input', function () { clearTimeout(pqt); pqt = setTimeout(loadPlat, DS.remote ? 250 : 0); });
   $('p-sort').addEventListener('change', loadPlat);
   $('plat-list').addEventListener('click', function (e) {
-    if (e.target.closest('a')) return;
+    if (e.target.closest('a:not(.go)') || newTab(e)) return;
+    e.preventDefault();
     var row = e.target.closest('.prow[data-i]');
     if (row) openFromView(+row.getAttribute('data-i'));
   });
@@ -1373,6 +1428,15 @@
 
   buildFilters();
   i18n();
+  // "My location" from the last visit: list from the default origin now, then again once the browser gives the location (it may not ask here)
+  if ($('f-from').value === 'gps') {
+    $('f-from').value = LOCAL.home ? 'home' : 'campus';
+    gpsNote = 'gps_off';
+    syncRange();
+    if (navigator.permissions) navigator.permissions.query({ name: 'geolocation' }).then(function (r) {
+      if (r.state === 'granted') locate(function () { syncRange(); apply(); });
+    }, function () { /* not supported */ });
+  }
   var saved = LS.get('view', 'grid');
   showView(['grid', 'map', 'plat'].indexOf(saved) >= 0 ? saved : 'grid');
   apply();

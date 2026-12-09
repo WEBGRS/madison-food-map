@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="ms-family.css?v=02f4814d5e">
-<link rel="stylesheet" href="style.css?v=707a68b487">
+<link rel="stylesheet" href="style.css?v=68660c9b39">
 <script src="ms-family.js?v=f5b939ade9" data-site="food"></script>
 </head>
 <body>
@@ -76,11 +76,11 @@
         <div class="picker"><button class="pick-btn" id="f-range" type="button" aria-haspopup="true" aria-expanded="false"></button>
           <div class="pick-pop rg-pop" id="f-range-pop" hidden>
             <div class="rg" data-rg></div>
-            <div class="wide rg-origin"><span class="lbl" data-i18n="dist_from">距离从</span><select id="f-from" aria-label="Distance from"></select></div>
+            <div class="wide rg-origin"><span class="lbl" data-i18n="dist_from">距离从</span><select id="f-from" aria-label="Distance from" data-i18n-al="dist_from"></select></div>
             <div class="pick-foot rg-foot"><button type="button" class="linkish" data-rg-clear data-i18n="pick_clear">清空</button><button type="button" class="pick-done" data-rg-done data-i18n="pick_done">完成</button></div>
           </div>
         </div>
-        <select id="f-sort" aria-label="Sort"></select>
+        <select id="f-sort" aria-label="Sort" data-i18n-al="al_sort"></select>
         <div class="picker"><button class="pick-btn" id="f-wt" type="button" aria-haspopup="true" aria-expanded="false"></button>
           <div class="pick-pop wt-pop" id="f-wt-pop" hidden>
             <div class="pick-head"><b data-i18n="wt_title">综合分怎么算</b></div>
@@ -95,10 +95,10 @@
         <button class="chip" id="f-more" type="button" aria-expanded="false" data-i18n="more_filters">更多筛选</button>
       </div>
       <div class="more-panel" id="more-panel" hidden>
-        <select id="f-kind" aria-label="Type"></select>
-        <select id="f-tag" aria-label="Occasion"></select>
-        <select id="f-plat" aria-label="Delivery app"></select>
-        <select id="f-rated" aria-label="Ratings"></select>
+        <select id="f-kind" aria-label="Type" data-i18n-al="al_kind"></select>
+        <select id="f-tag" aria-label="Occasion" data-i18n-al="al_tag"></select>
+        <select id="f-plat" aria-label="Delivery app" data-i18n-al="al_plat"></select>
+        <select id="f-rated" aria-label="Ratings" data-i18n-al="al_rated"></select>
       </div>
     </div>
     <div class="count" id="count"></div>
@@ -119,7 +119,7 @@
     <div class="plat-tools">
       <input id="pq" class="search" type="search" autocomplete="off" data-i18n-ph="search_ph2" placeholder="搜店名">
       <div class="picker"><button class="pick-btn" id="p-cuis" type="button" aria-haspopup="true" aria-expanded="false"></button><div class="pick-pop" id="p-cuis-pop" hidden></div></div>
-      <select id="p-sort" aria-label="Sort"></select>
+      <select id="p-sort" aria-label="Sort" data-i18n-al="al_sort"></select>
     </div>
     <div id="plat-list"></div>
     <div class="xpanel" id="plat-extra"></div>
@@ -128,7 +128,7 @@
 
 <dialog class="rnd" id="rnd" aria-labelledby="rnd-title">
   <div class="rnd-in">
-    <div class="rnd-top"><b id="rnd-title" data-i18n="rnd_title">今天吃这家？</b><button class="rnd-x" id="rnd-x" type="button" aria-label="Close">×</button></div>
+    <div class="rnd-top"><b id="rnd-title" data-i18n="rnd_title">今天吃这家？</b><button class="rnd-x" id="rnd-x" type="button" aria-label="Close" data-i18n-al="close">×</button></div>
     <div class="rnd-card" id="rnd-card">
       <div class="rnd-photo" id="rnd-photo"></div>
       <div class="rnd-name" id="rnd-name"></div>
@@ -149,7 +149,7 @@
 <script src="data/config.js?v=32ab0ec65c"></script>
 <script src="guard-client.js?v=9af92d3c84"></script>
 <script src="acct-sync.js?v=70efc43a35"></script>
-<script src="app.js?v=b1982809fc"></script>
+<script src="app.js?v=4473fc60fd"></script>
 <script src="account.js?v=0ccd064462" data-mount=".ms-actions" data-class="ms-pill" data-compact="760" defer></script>
 <script src="navhide.js?v=a028b89e3d" data-nav=".top" data-max="760" data-mode="margin" data-reveal="top" data-ignore=".drawer,.pick-pop" defer></script>
 <script src="feedback.js?v=f6ff8df4eb" data-site="eats" data-star="WEBGRS/madison-food-map" data-float-bottom-narrow="72" data-narrow-max="760" defer></script>
